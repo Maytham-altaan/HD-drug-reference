@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hemodialysis Drug Dosing Reference</title>
+<style>
+  :root{
+    --ink:#12232b;          /* deep slate for text */
+    --paper:#f6f4ef;        /* warm clinical paper */
+    --panel:#ffffff;
+    --line:#d7d2c7;
+    --muted:#5f6b70;
+    --teal:#0f5b6b;         /* structural accent */
+    --teal-deep:#0a3d48;
+    /* semantic dialyzability colors */
+    --hi:#b3261e;           /* high removal - redose */
+    --hi-bg:#fbe9e7;
+    --mod:#b26a00;          /* moderate */
+    --mod-bg:#fbf0dd;
+    --low:#4a6b1f;          /* low */
+    --low-bg:#eef3e2;
+    --neg:#3a5560;          /* negligible - no supplement */
+    --neg-bg:#e7edf0;
+    --intra:#4b3f8f;        /* intradialytic */
+    --intra-bg:#ece9f7;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;background:var(--paper);color:var(--ink);
+    font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+    line-height:1.5;-webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+
+  /* ---- Header ---- */
+  header{
+    background:var(--teal-deep);color:#eef6f7;
+    border-bottom:3px solid var(--teal);
+    padding:34px 0 26px;
+  }
+  header .wrap{display:flex;flex-direction:column;gap:6px}
+  .kicker{
+    font-family:ui-monospace,"SF Mono",Menlo,monospace;
+    font-size:.68rem;letter-spacing:.28em;text-transform:uppercase;
+    color:#7fc6d3;margin:0;
+  }
+  h1{
+    margin:2px 0 0;font-size:clamp(1.7rem,4vw,2.7rem);
+    font-weight:600;line-height:1.05;letter-spacing:-.01em;
+  }
+  header p.sub{margin:8px 0 0;max-width:70ch;color:#c8dde1;font-size:.98rem}
+
+  /* ---- Disclaimer ---- */
+  .disclaimer{
+    background:var(--hi-bg);border:1px solid #e7b7b2;border-left:5px solid var(--hi);
+    color:#5c1b16;border-radius:6px;padding:14px 18px;margin:22px 0 8px;
+    font-size:.9rem;line-height:1.55;
+  }
+  .disclaimer strong{color:var(--hi)}
+
+  /* ---- Controls ---- */
+  .controls{
+    position:sticky;top:0;z-index:40;background:var(--paper);
+    padding:16px 0 12px;border-bottom:1px solid var(--line);
+    display:flex;flex-wrap:wrap;gap:12px;align-items:center;
+  }
+  #search{
+    flex:1 1 260px;min-width:0;padding:11px 14px;font-size:1rem;
+    border:1.5px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);
+    font-family:inherit;
+  }
+  #search:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 3px rgba(15,91,107,.15)}
+  .count{font-size:.82rem;color:var(--muted);font-family:ui-monospace,monospace;white-space:nowrap}
+
+  /* ---- Legend ---- */
+  .legend{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 4px}
+  .chip{
+    display:inline-flex;align-items:center;gap:7px;font-size:.8rem;
+    padding:5px 11px;border-radius:20px;border:1px solid transparent;
+    font-family:ui-monospace,monospace;letter-spacing:.02em;
+  }
+  .dot{width:10px;height:10px;border-radius:50%;flex:none}
+  .chip.hi{background:var(--hi-bg);color:var(--hi);border-color:#e7b7b2}
+  .chip.hi .dot{background:var(--hi)}
+  .chip.mod{background:var(--mod-bg);color:var(--mod);border-color:#e6cf9a}
+  .chip.mod .dot{background:var(--mod)}
+  .chip.low{background:var(--low-bg);color:var(--low);border-color:#c4d2a5}
+  .chip.low .dot{background:var(--low)}
+  .chip.neg{background:var(--neg-bg);color:var(--neg);border-color:#b8c6cc}
+  .chip.neg .dot{background:var(--neg)}
+  .chip.intra{background:var(--intra-bg);color:var(--intra);border-color:#c3bce6}
+  .chip.intra .dot{background:var(--intra)}
+
+  /* ---- Section ---- */
+  section{margin:34px 0}
+  h2{
+    font-size:1.32rem;font-weight:600;color:var(--teal-deep);
+    margin:0 0 4px;display:flex;align-items:baseline;gap:12px;
+    border-bottom:2px solid var(--teal);padding-bottom:7px;
+  }
+  h2 .n{
+    font-family:ui-monospace,monospace;font-size:.8rem;color:var(--teal);
+    font-weight:400;letter-spacing:.05em;
+  }
+  .sec-note{font-size:.86rem;color:var(--muted);margin:6px 0 12px;max-width:80ch}
+
+  /* ---- Table ---- */
+  .tbl{width:100%;border-collapse:collapse;background:var(--panel);
+    border:1px solid var(--line);border-radius:8px;overflow:hidden;font-size:.9rem}
+  .tbl thead th{
+    background:var(--teal-deep);color:#dff0f2;text-align:left;
+    padding:9px 12px;font-size:.72rem;letter-spacing:.09em;text-transform:uppercase;
+    font-family:ui-monospace,monospace;font-weight:500;
+  }
+  .tbl td{padding:10px 12px;border-top:1px solid var(--line);vertical-align:top}
+  .tbl tbody tr:nth-child(even){background:#faf9f5}
+  .tbl tbody tr:hover{background:#f0f6f5}
+  td.drug{font-weight:600;white-space:normal;min-width:130px}
+  td.drug .alt{display:block;font-weight:400;font-size:.78rem;color:var(--muted);font-style:italic}
+
+  /* dialyzability pill */
+  .pill{
+    display:inline-block;font-family:ui-monospace,monospace;font-size:.7rem;
+    letter-spacing:.03em;padding:3px 9px;border-radius:5px;white-space:nowrap;font-weight:600;
+  }
+  .pill.hi{background:var(--hi-bg);color:var(--hi)}
+  .pill.mod{background:var(--mod-bg);color:var(--mod)}
+  .pill.low{background:var(--low-bg);color:var(--low)}
+  .pill.neg{background:var(--neg-bg);color:var(--neg)}
+  .pill.intra{background:var(--intra-bg);color:var(--intra)}
+  /* left status border on the pill cell */
+  td.status{border-left:4px solid transparent}
+  tr[data-d="hi"] td.status{border-left-color:var(--hi)}
+  tr[data-d="mod"] td.status{border-left-color:var(--mod)}
+  tr[data-d="low"] td.status{border-left-color:var(--low)}
+  tr[data-d="neg"] td.status{border-left-color:var(--neg)}
+  tr[data-d="intra"] td.status{border-left-color:var(--intra)}
+
+  td.timing{font-weight:500}
+  .hl{color:var(--hi);font-weight:600}
+
+  .no-results{padding:30px;text-align:center;color:var(--muted);font-style:italic;display:none}
+
+  footer{border-top:1px solid var(--line);margin-top:44px;padding:22px 0 40px;
+    font-size:.82rem;color:var(--muted)}
+  footer p{margin:4px 0}
+
+  @media (max-width:680px){
+    .tbl{font-size:.82rem}
+    .tbl thead{display:none}
+    .tbl,.tbl tbody,.tbl tr,.tbl td{display:block;width:100%}
+    .tbl tr{border-top:2px solid var(--line);padding:6px 0}
+    .tbl td{border-top:none;padding:4px 12px}
+    td.status{border-left:4px solid transparent}
+    td::before{content:attr(data-label);display:block;font-size:.66rem;
+      text-transform:uppercase;letter-spacing:.08em;color:var(--muted);
+      font-family:ui-monospace,monospace;margin-bottom:1px}
+    td.drug::before{display:none}
+  }
+  @media print{
+    .controls,.disclaimer{position:static}
+    header{background:#fff;color:#000;border-bottom:2px solid #000}
+    .kicker,header p.sub{color:#333}
+    h1{color:#000}
+    .tbl thead th{background:#e5e5e5;color:#000}
+    body{background:#fff}
+    .controls{display:none}
+    section{break-inside:auto}
+    tr{break-inside:avoid}
+    a{color:#000;text-decoration:none}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <p class="kicker">Clinical Pharmacy Reference</p>
+    <h1>Drug Dosing in Intermittent Hemodialysis</h1>
+    <p class="sub">Dialyzability, dose adjustment, and supplemental-dose timing across all major drug classes. Assumes thrice-weekly high-flux intermittent HD (~3–4 h sessions) in an anuric/near-anuric adult unless noted.</p>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <div class="disclaimer">
+    <strong>Verify before you act.</strong> This is a consolidated teaching/quick-reference table, not a substitute for a validated source. Dialytic clearance varies with dialyzer flux, blood/dialysate flow, session length, membrane surface area, residual renal function, and for narrow-therapeutic-index agents you should dose to <em>levels</em>. Cross-check every actionable figure against the Renal Drug Handbook, product SmPC/label, or a current tertiary reference (Sanford, UpToDate, KDIGO). I don't have live database access here and can't guarantee any single number.
+  </div>
+
+  <div class="legend">
+    <span class="chip hi"><span class="dot"></span>High removal — supplement / dose post-HD</span>
+    <span class="chip mod"><span class="dot"></span>Moderate — often supplement</span>
+    <span class="chip low"><span class="dot"></span>Low — minor / not usually</span>
+    <span class="chip neg"><span class="dot"></span>Negligible — no supplement</span>
+    <span class="chip intra"><span class="dot"></span>Given during HD (intradialytic)</span>
+  </div>
+
+  <div class="controls">
+    <input id="search" type="text" placeholder="Filter by drug name or keyword (e.g. vancomycin, redose, avoid)…" autocomplete="off">
+    <span class="count" id="count"></span>
+  </div>
+
+  <div id="tables"></div>
+  <p class="no-results" id="noResults">No drugs match that filter.</p>
+
+  <footer>
+    <p><strong>General principles.</strong> Dialyzable drugs share: low molecular weight, low protein binding, small volume of distribution (Vd), and low endogenous/non-renal clearance. Large-Vd or highly protein-bound drugs (digoxin, phenytoin, amiodarone) are minimally removed regardless of molecular size.</p>
+    <p><strong>Timing convention.</strong> "Post-HD" = give the scheduled/supplemental dose after the session on dialysis days so it isn't stripped out. "Redose by level" = check a post-HD trough/level and dose to target (vancomycin, aminoglycosides, digoxin, phenytoin free level).</p>
+    <p>Compiled as a quick-reference aid · confirm against local renal dosing protocol before prescribing.</p>
+  </footer>
+
+</div>
+
+<script>
+/* d = dialyzability class: hi | mod | low | neg | intra
+   Each row: [drug, alt/brand, dialyzability class, dialyzability label, dose adj in HD, timing/supplement, notes] */
+const DATA = [
+ ["Antibacterials — Beta-lactams", [
+   ["Amoxicillin","± clavulanate","hi","High","Reduce dose/frequency","Give dose <span class='hl'>after HD</span> on dialysis days","~30–40% removed; supplement if dose falls pre-session"],
+   ["Ampicillin / Sulbactam","","hi","High","Extend interval","Dose <span class='hl'>after HD</span>","Well removed; time around session"],
+   ["Piperacillin-tazobactam","Tazocin","hi","High","2.25–4.5 g q8–12h","Give a dose <span class='hl'>after HD</span> / supplement post-session","Both components dialyzed"],
+   ["Cefazolin","","hi","High","20 mg/kg (≈2 g) after each HD","<span class='hl'>Post-HD thrice-weekly</span> regimen well established","3 g after last session of week for the longer interval"],
+   ["Cefepime","","hi","High","1 g q24h + supplement","1 g <span class='hl'>after HD</span> on dialysis days","Neurotoxicity if under-dialyzed/over-dosed — watch levels"],
+   ["Ceftazidime","","hi","High","1 g q24h or 2 g thrice-weekly","1 g <span class='hl'>after HD</span>","Significant removal"],
+   ["Ceftriaxone","","neg","Negligible","No adjustment (max 2 g/day)","No supplement","Highly protein-bound; not removed"],
+   ["Cefotaxime","","mod","Moderate","1 g q24h","Supplement <span class='hl'>after HD</span>","Active metabolite accumulates"],
+   ["Ceftaroline","","mod","Moderate","200 mg q12h","Give after HD when timing overlaps","Partial removal"],
+   ["Ceftazidime-avibactam","","hi","High","Both removed","Dose <span class='hl'>after HD</span>","Avibactam readily dialyzed"],
+   ["Meropenem","","hi","High","500 mg q24h","Give <span class='hl'>after HD</span> on dialysis days","Carbapenem — well removed"],
+   ["Imipenem-cilastatin","","hi","High","250–500 mg q12h","Dose after HD","Seizure risk in accumulation"],
+   ["Ertapenem","","mod","Moderate","500 mg q24h","Supplement 150 mg <span class='hl'>if daily dose given <6 h before HD</span>","Highly bound but supplement needed if pre-HD"],
+   ["Aztreonam","","mod","Moderate","Load then 25% of dose","+12.5% supplemental dose after HD","Moderate extraction"],
+   ["Flucloxacillin","","neg","Negligible","No adjustment","No supplement","Highly protein-bound"],
+   ["Benzylpenicillin","Pen G","mod","Moderate","Reduce; risk of neurotoxicity/K load","Dose after HD","Watch potassium content at high doses"],
+ ]],
+ ["Antibacterials — Aminoglycosides & Glycopeptides", [
+   ["Gentamicin","","hi","High","Dose by level; ~1–1.7 mg/kg","Give <span class='hl'>after HD</span>; check pre-HD level & redose","Nephro/ototoxic — always level-guided"],
+   ["Amikacin","","hi","High","Dose by level; ~5 mg/kg","<span class='hl'>Post-HD</span>, level-guided","Target peak/trough per indication"],
+   ["Tobramycin","","hi","High","Dose by level","<span class='hl'>Post-HD</span>, level-guided","As gentamicin"],
+   ["Vancomycin","","mod","Moderate–High (high-flux)","Loading 15–25 mg/kg then redose","<span class='hl'>Redose by post-HD level</span>; often ~500 mg–1 g after each session","High-flux membranes remove substantially — check levels"],
+   ["Teicoplanin","","neg","Negligible","Standard load, then reduced maintenance","No supplement","Highly protein-bound; not dialyzed"],
+   ["Daptomycin","","low","Low","Give q48h dosing","Dose <span class='hl'>after HD</span>; if using 48h schedule align with sessions","Modest removal with high-flux; check CK"],
+   ["Telavancin","","low","Low","Reduce interval","No routine supplement","Limited removal"],
+ ]],
+ ["Antibacterials — Fluoroquinolones, Macrolides, Others", [
+   ["Ciprofloxacin","","low","Low","~50% dose reduction","Give <span class='hl'>after HD</span> if convenient — minimal removal","Non-renal clearance substantial"],
+   ["Levofloxacin","","low","Low","Load 500–750 mg then reduce","Dose after HD","Minimal dialytic removal"],
+   ["Moxifloxacin","","neg","Negligible","No adjustment","No supplement","Hepatic clearance; avoid QT stacking"],
+   ["Azithromycin","","neg","Negligible","No adjustment","No supplement","Large Vd, tissue-bound"],
+   ["Clarithromycin","","low","Low","Reduce 50% if CrCl <30","Dose after HD","Active metabolite accumulates"],
+   ["Erythromycin","","neg","Negligible","No adjustment","No supplement","Hepatic"],
+   ["Clindamycin","","neg","Negligible","No adjustment","No supplement","Not dialyzed"],
+   ["Linezolid","","low","Low","No dose adjustment","Give after HD if session overlaps","Metabolites (removed on HD) may accumulate off-HD; watch cytopenias"],
+   ["Metronidazole","","hi","High","No dose reduction needed","Give <span class='hl'>after HD</span>","Metabolites removed by HD"],
+   ["Trimethoprim-sulfamethoxazole","Co-trimoxazole","mod","Moderate","Reduce dose; caution K+","Dose <span class='hl'>after HD</span>","Hyperkalemia risk"],
+   ["Doxycycline","","neg","Negligible","No adjustment","No supplement","Preferred tetracycline in renal failure"],
+   ["Nitrofurantoin","","neg","N/A","Contraindicated","<span class='hl'>Avoid</span>","Ineffective + toxic metabolite in ESRD"],
+   ["Fosfomycin (IV)","","hi","High","Reduce; dose post-HD","Give <span class='hl'>after HD</span>","Well dialyzed"],
+   ["Colistin / Polymyxin B","","low","Low (colistin partly removed)","Reduce; give supplement","Colistimethate: dose <span class='hl'>after HD</span>, add supplement","Polymyxin B: minimal renal handling, no HD adjust"],
+   ["Tigecycline","","neg","Negligible","No adjustment","No supplement","Large Vd"],
+ ]],
+ ["Antifungals", [
+   ["Fluconazole","","hi","High","Give ~50–100% of dose","Full scheduled dose <span class='hl'>after HD</span> on dialysis days","~50% removed per session"],
+   ["Amphotericin B (all forms)","","neg","Negligible","No adjustment for HD","No supplement","Large complexes; not removed. Watch electrolyte losses"],
+   ["Voriconazole (IV)","","neg","Negligible (drug)","Prefer <span class='hl'>oral</span> in ESRD","No supplement of active drug","IV vehicle SBECD accumulates — use PO or monitor"],
+   ["Posaconazole","","neg","Negligible","No adjustment (PO)","No supplement","Highly bound"],
+   ["Isavuconazole","","neg","Negligible","No adjustment","No supplement","No cyclodextrin issue — usable IV"],
+   ["Caspofungin / Micafungin / Anidulafungin","Echinocandins","neg","Negligible","No adjustment","No supplement","Not dialyzed"],
+   ["Flucytosine","","hi","High","Dose by level","Supplement <span class='hl'>after HD</span>","Marrow toxicity — level-guided"],
+   ["Terbinafine","","neg","Negligible","Avoid if eGFR <50 (limited data)","No supplement","Not recommended in severe RI"],
+ ]],
+ ["Antivirals & Antiretrovirals", [
+   ["Aciclovir / Valaciclovir","","hi","High","Reduce dose (e.g. 2.5–5 mg/kg q24h)","Give <span class='hl'>after HD</span>","~60% removed; neurotoxicity if accumulates"],
+   ["Ganciclovir / Valganciclovir","","hi","High","Marked reduction (e.g. 1.25 mg/kg 3×/wk)","Dose <span class='hl'>after HD</span>","~50% removed"],
+   ["Oseltamivir","","hi","High","30 mg after alternate HD sessions","Give <span class='hl'>after HD</span>","Active carboxylate removed"],
+   ["Foscarnet","","hi","High","Substantial reduction, level-guided","Give <span class='hl'>after HD</span>","Nephrotoxic, dialyzed"],
+   ["Tenofovir DF","","mod","Moderate","300 mg q7days (once weekly, post-HD)","<span class='hl'>Post-HD</span> weekly","Nephrotoxic; prefer TAF/alternatives"],
+   ["Lamivudine / Emtricitabine","","mod","Moderate","Reduced interval","Dose after HD","Renally cleared"],
+   ["Remdesivir","","neg","Negligible (parent)","Usable; vehicle caution","Give after HD","SBECD vehicle — limited-duration use acceptable"],
+   ["Ribavirin","","low","Low","Reduce; hemolysis risk","Give after HD","Not well removed"],
+ ]],
+ ["Antituberculars", [
+   ["Isoniazid","","hi","High","Standard dose","Give <span class='hl'>after HD</span> on dialysis days","Dialyzed — give post-session + pyridoxine"],
+   ["Rifampicin","","neg","Negligible","No adjustment","No supplement","Highly bound, hepatic"],
+   ["Pyrazinamide","","mod","Moderate","25–35 mg/kg 3×/week","Give <span class='hl'>after HD</span>","Metabolite accumulates — post-HD dosing"],
+   ["Ethambutol","","mod","Moderate","15–25 mg/kg 3×/week post-HD","Give <span class='hl'>after HD</span>","Renally cleared; optic toxicity if accumulates"],
+   ["Levofloxacin (MDR-TB)","","low","Low","Reduce","Dose after HD","As fluoroquinolone"],
+ ]],
+ ["Cardiovascular — Beta-blockers & Antiarrhythmics", [
+   ["Atenolol","","hi","High","Reduce (e.g. 25 mg post-HD)","Give <span class='hl'>after HD</span>","Renally cleared, dialyzed — hypotension risk"],
+   ["Bisoprolol","","low","Low","Max 10 mg; reduce","No routine supplement","Partly renal"],
+   ["Metoprolol","","neg","Negligible","No adjustment","No supplement","Hepatic; safe choice"],
+   ["Carvedilol","","neg","Negligible","No adjustment","No supplement","Hepatic, highly bound"],
+   ["Propranolol","","neg","Negligible","No adjustment","No supplement","Hepatic"],
+   ["Sotalol","","hi","High","Marked reduction, QT caution","Give <span class='hl'>after HD</span>","Renally cleared + dialyzed; proarrhythmic"],
+   ["Digoxin","","neg","Negligible","Reduce dose 25–75%, dose by level","<span class='hl'>No supplement</span> — do NOT redose post-HD","Large Vd; HD removes little. Level-guided"],
+   ["Amiodarone","","neg","Negligible","No adjustment","No supplement","Enormous Vd"],
+   ["Flecainide","","low","Low","Reduce 25–50%","No supplement","Level-guided"],
+   ["Procainamide","","mod","Moderate","Reduce; NAPA metabolite accumulates","Supplement after HD","Monitor NAPA"],
+ ]],
+ ["Cardiovascular — RAAS, CCB, Diuretics, Lipid", [
+   ["Lisinopril","","hi","High","Start low (2.5–5 mg)","Give <span class='hl'>after HD</span>","Dialyzable ACEi — hypotension"],
+   ["Ramipril","","low","Low","Reduce","Dose after HD","Active ramiprilat partly removed"],
+   ["Enalapril","","mod","Moderate","Reduce","Give after HD","Enalaprilat removed"],
+   ["Perindopril","","mod","Moderate","Reduce, alternate-day","Dose after HD","Dialyzable"],
+   ["Losartan / Valsartan / Candesartan","ARBs","neg","Negligible","No specific HD adjustment","No supplement","Highly protein-bound; not dialyzed"],
+   ["Amlodipine / Nifedipine / other DHP-CCB","","neg","Negligible","No adjustment","No supplement","Hepatic, highly bound"],
+   ["Diltiazem / Verapamil","","neg","Negligible","No adjustment","No supplement","Hepatic"],
+   ["Furosemide / Bumetanide","Loop diuretics","neg","Negligible","Often ineffective if anuric","No supplement","No benefit once anuric; retain if residual output"],
+   ["Thiazides","","neg","Negligible","Ineffective at low eGFR","N/A","Not effective as monotherapy in ESRD"],
+   ["Spironolactone","","neg","Negligible","Avoid — hyperkalemia","<span class='hl'>Avoid</span>","K+ risk in ESRD"],
+   ["Statins (atorvastatin, rosuvastatin, simvastatin)","","neg","Negligible","No HD supplement; cap rosuvastatin","No supplement","Highly bound; limit rosuvastatin to 10 mg"],
+   ["Ezetimibe","","neg","Negligible","No adjustment","No supplement",""],
+ ]],
+ ["Anticoagulants & Antiplatelets", [
+   ["Unfractionated heparin","","intra","Intradialytic","Circuit anticoagulation","Given <span class='hl'>into the circuit during HD</span>","Standard for the session itself"],
+   ["Enoxaparin / LMWH","","low","Low","Reduce (e.g. 50% treatment dose)","Not for circuit-only; systemic dosing reduced","Anti-Xa monitoring in ESRD; accumulates"],
+   ["Warfarin","","neg","Negligible","No HD adjustment; INR-guided","No supplement","Highly bound; not removed"],
+   ["Dabigatran","","hi","High","<span class='hl'>Avoid</span> in ESRD; HD removes ~60%","HD used as antidote for overdose","Renally cleared — contraindicated in dialysis"],
+   ["Apixaban","","neg","Negligible","Used with caution/reduced dose","No supplement","Minimally dialyzed; some ESRD use"],
+   ["Rivaroxaban","","neg","Negligible","Avoid if CrCl <15","No supplement","Not removed; not recommended"],
+   ["Aspirin (antiplatelet)","","mod","Moderate (salicylate)","No routine change at low dose","No supplement at 75–100 mg","HD removes salicylate in overdose"],
+   ["Clopidogrel / Ticagrelor","","neg","Negligible","No adjustment","No supplement","Hepatic activation/clearance"],
+ ]],
+ ["CNS — Antiepileptics", [
+   ["Phenytoin","","neg","Negligible","No supplement; dose by FREE level","<span class='hl'>No post-HD dose</span>","Highly protein-bound — total level misleads in ESRD; use free/adjusted"],
+   ["Valproate","","neg","Negligible","No supplement at therapeutic levels","No supplement","Highly bound; HD removes free fraction in overdose only"],
+   ["Carbamazepine","","neg","Negligible","No adjustment","No supplement","Highly bound"],
+   ["Levetiracetam","","hi","High","Reduce (e.g. 250–500 mg q12h)","<span class='hl'>250–500 mg supplement after HD</span>","~50% removed per session"],
+   ["Gabapentin","","hi","High","Low dose (e.g. 100–300 mg post-HD)","<span class='hl'>Supplemental dose after each HD</span>","Heavily removed; sedation if accumulates"],
+   ["Pregabalin","","hi","High","25–75 mg daily + supplement","<span class='hl'>Supplement after HD</span>","Well dialyzed"],
+   ["Phenobarbital","","mod","Moderate","Reduce","Consider supplement <span class='hl'>after HD</span>","Partly removed"],
+   ["Topiramate","","mod","Moderate","Reduce 50%","Supplement after HD","~30% removed"],
+   ["Lamotrigine","","low","Low","Reduce","Small supplement may be needed","~20% removed"],
+   ["Levetiracetam metabolite / brivaracetam","","mod","Moderate","Reduce","Give after HD","Removed to a degree"],
+ ]],
+ ["CNS — Psychiatry & Sedation", [
+   ["Lithium","","hi","High","Dose by level; small doses","<span class='hl'>Give after HD</span> — HD is also toxicity treatment","Rebound rise post-HD; recheck level"],
+   ["SSRIs (sertraline, citalopram, escitalopram)","","neg","Negligible","No adjustment (cap citalopram/escitalopram)","No supplement","Highly bound; QT caution with citalopram"],
+   ["Venlafaxine","","low","Low","Reduce 50%","Dose after HD","Active metabolite renally cleared"],
+   ["Mirtazapine","","neg","Negligible","Reduce/monitor","No supplement","Hepatic"],
+   ["TCAs (amitriptyline, nortriptyline)","","neg","Negligible","No adjustment","No supplement","Large Vd, highly bound"],
+   ["Haloperidol","","neg","Negligible","No adjustment","No supplement","Hepatic"],
+   ["Quetiapine / Olanzapine / Risperidone","","neg","Negligible","No/minor adjustment","No supplement","Risperidone active metabolite renal — start low"],
+   ["Lorazepam / Diazepam / Midazolam","","neg","Negligible","No supplement; titrate to effect","No supplement","Highly bound; active metabolites may accumulate"],
+   ["Zopiclone / Zolpidem","","neg","Negligible","Reduce","No supplement","Titrate"],
+ ]],
+ ["Analgesics & Opioids", [
+   ["Paracetamol / Acetaminophen","","low","Low","No dose reduction; safe analgesic","Give after HD if timing overlaps","Preferred baseline analgesic"],
+   ["NSAIDs (ibuprofen, naproxen, diclofenac)","","neg","Negligible","<span class='hl'>Avoid</span> — nephro/GI/cardiac risk","No supplement","Avoid in dialysis where possible"],
+   ["Morphine","","low","Low","<span class='hl'>Avoid</span> or reduce markedly","No reliable supplement","Active M6G metabolite accumulates — neurotoxic"],
+   ["Codeine / Tramadol","","mod","Moderate","Avoid/reduce; tramadol partly removed","Tramadol: supplement possible","Unpredictable; seizure risk with tramadol"],
+   ["Oxycodone","","low","Low","Reduce 50%, titrate","Small removal","Metabolites accumulate — caution"],
+   ["Hydromorphone","","mod","Moderate","Reduce, titrate","Partly removed","Metabolite H3G accumulates"],
+   ["Fentanyl","","neg","Negligible","Preferred parenteral opioid; titrate","No supplement","No active metabolites; not dialyzed"],
+   ["Methadone","","neg","Negligible","No adjustment; titrate","No supplement","Highly bound; QT monitoring"],
+   ["Buprenorphine","","neg","Negligible","No adjustment","No supplement","Preferred in ESRD"],
+   ["Gabapentinoids (see AEDs)","","hi","High","Neuropathic pain — low dose post-HD","<span class='hl'>Supplement after HD</span>","See antiepileptic section"],
+ ]],
+ ["Endocrine & Diabetes", [
+   ["Insulin","","neg","Negligible","<span class='hl'>Reduce requirement</span> as eGFR falls","No supplement","Insulin clearance falls in ESRD → hypoglycemia risk; often need dose cut"],
+   ["Metformin","","hi","High","<span class='hl'>Contraindicated</span> in ESRD","HD treats lactic acidosis","Removable — but avoid using in dialysis patients"],
+   ["Sulfonylureas (glibenclamide, glipizide)","","low","Low","Avoid long-acting; glipizide preferred","No supplement","Prolonged hypoglycemia — avoid glibenclamide"],
+   ["Gliclazide","","neg","Negligible","Preferred SU; caution","No supplement","Hepatic metabolism"],
+   ["DPP-4 inhibitors (sitagliptin, etc.)","","mod","Moderate (sitagliptin)","Dose-reduce (e.g. sitagliptin 25 mg)","Linagliptin: no adjustment","Linagliptin preferred (not renally cleared)"],
+   ["SGLT2 inhibitors","","neg","N/A","Not effective/​not indicated at ESRD","N/A","No glycemic efficacy without functioning nephrons"],
+   ["GLP-1 agonists","","neg","Negligible","Use with caution","No supplement","GI tolerability concerns"],
+   ["Levothyroxine","","neg","Negligible","No adjustment","No supplement","Highly bound"],
+   ["Hydrocortisone / Prednisolone","","low","Low","No routine HD adjustment","Give after HD if IV on session day","Minor removal"],
+ ]],
+ ["Gastrointestinal", [
+   ["PPIs (omeprazole, pantoprazole)","","neg","Negligible","No adjustment","No supplement","Hepatic"],
+   ["H2 antagonists (famotidine, ranitidine)","","mod","Moderate","Reduce dose","Give after HD","Renally cleared; famotidine reduce"],
+   ["Metoclopramide","","low","Low","Reduce 50%","Small removal","EPS risk if accumulates"],
+   ["Ondansetron","","neg","Negligible","No adjustment","No supplement","Hepatic"],
+   ["Domperidone","","neg","Negligible","Reduce frequency","No supplement","QT caution"],
+   ["Lactulose / Laxatives","","neg","Negligible","No adjustment","No supplement","Avoid Mg-/phosphate-based agents"],
+   ["Loperamide","","neg","Negligible","No adjustment","No supplement",""],
+ ]],
+ ["Oncology & Immunosuppressants", [
+   ["Ciclosporin","","neg","Negligible","Dose by <span class='hl'>level</span>","No supplement","Highly bound, large Vd — not dialyzed"],
+   ["Tacrolimus","","neg","Negligible","Dose by level","No supplement","Not removed"],
+   ["Mycophenolate (MMF)","","neg","Negligible","No dose change; MPA not removed","No supplement","MPAG metabolite accumulates but inactive"],
+   ["Azathioprine","","mod","Moderate","Reduce","Give after HD","Active 6-MP partly removed"],
+   ["Methotrexate","","mod","Moderate","<span class='hl'>Avoid</span>; high-flux HD removes in toxicity","HD/high-flux used for MTX toxicity","Nephrotoxic + accumulates — avoid"],
+   ["Cyclophosphamide","","hi","High","Reduce; dialyzed","Give <span class='hl'>after HD</span>","Active metabolites removed — timing matters"],
+   ["Carboplatin","","hi","High","Reduce (Calvert with low GFR)","Time relative to HD per protocol","Free platinum dialyzable"],
+   ["Cisplatin","","neg","Negligible (bound Pt)","Reduce; nephrotoxic","No supplement of bound drug","Only free platinum (early) removable"],
+   ["Rituximab / mAbs","","neg","Negligible","No adjustment","No supplement","Large proteins — not dialyzed"],
+ ]],
+ ["Given During Dialysis (Intradialytic)", [
+   ["IV iron (ferric derisomaltose, iron sucrose, ferric gluconate)","","intra","Intradialytic","Per anemia protocol","<span class='hl'>Infused during the HD session</span> into the venous line","Standard route for maintenance iron"],
+   ["ESAs (epoetin alfa/beta, darbepoetin)","","intra","Intradialytic","To Hb target 10–11.5 g/dL","<span class='hl'>Given IV during/at end of HD</span> (or SC)","IV route convenient on-session"],
+   ["Heparin (circuit)","","intra","Intradialytic","Anticoagulate the circuit","<span class='hl'>Loading + maintenance into circuit during HD</span>","Regional citrate as alternative"],
+   ["Calcitriol / Paricalcitol (IV)","","intra","Intradialytic","Per PTH/Ca/PO4","<span class='hl'>Given IV during HD</span>","Active vitamin D for CKD-MBD"],
+   ["IV antibiotics timed to session","e.g. cefazolin, vancomycin","intra","Intradialytic (by design)","See antibiotic rows","Deliberately dosed <span class='hl'>during/after HD</span> to align with schedule","Simplifies thrice-weekly regimens"],
+   ["Alteplase (catheter lock/clearance)","","intra","Intradialytic","Catheter dysfunction","Instilled into the HD catheter","For thrombosed access, not systemic"],
+ ]],
+];
+
+const clsLabel = {hi:"HIGH",mod:"MOD",low:"LOW",neg:"NEG",intra:"INTRA-HD"};
+
+function build(){
+  const root = document.getElementById('tables');
+  let total=0;
+  DATA.forEach((sec,si)=>{
+    const [title, rows] = sec;
+    total += rows.length;
+    const s = document.createElement('section');
+    const num = String(si+1).padStart(2,'0');
+    s.innerHTML = `<h2><span class="n">${num}</span>${title}</h2>`;
+    const t = document.createElement('table');
+    t.className='tbl';
+    t.innerHTML = `<thead><tr>
+        <th>Drug</th><th>Dialyzability</th><th>Dose adjustment (HD/ESRD)</th>
+        <th>Timing / supplemental dose</th><th>Notes &amp; pearls</th>
+      </tr></thead>`;
+    const tb = document.createElement('tbody');
+    rows.forEach(r=>{
+      const [drug,alt,d,dl,adj,timing,notes]=r;
+      const tr=document.createElement('tr');
+      tr.setAttribute('data-d',d);
+      tr.setAttribute('data-search',(drug+' '+alt+' '+adj+' '+timing+' '+notes).toLowerCase());
+      tr.innerHTML=`
+        <td class="drug" data-label="Drug">${drug}${alt?`<span class="alt">${alt}</span>`:''}</td>
+        <td class="status" data-label="Dialyzability"><span class="pill ${d}">${clsLabel[d]}</span><div style="font-size:.74rem;color:var(--muted);margin-top:3px">${dl}</div></td>
+        <td data-label="Dose adjustment">${adj}</td>
+        <td class="timing" data-label="Timing / supplement">${timing}</td>
+        <td data-label="Notes">${notes}</td>`;
+      tb.appendChild(tr);
+    });
+    t.appendChild(tb);
+    s.appendChild(t);
+    root.appendChild(s);
+  });
+  document.getElementById('count').textContent = total + ' drugs · ' + DATA.length + ' classes';
+}
+
+function filter(){
+  const q = document.getElementById('search').value.trim().toLowerCase();
+  let shown=0;
+  document.querySelectorAll('section').forEach(sec=>{
+    let anyInSec=false;
+    sec.querySelectorAll('tbody tr').forEach(tr=>{
+      const match = !q || tr.getAttribute('data-search').includes(q);
+      tr.style.display = match?'':'none';
+      if(match){anyInSec=true;shown++;}
+    });
+    sec.style.display = anyInSec?'':'none';
+  });
+  document.getElementById('noResults').style.display = shown?'none':'block';
+  document.getElementById('count').textContent = q
+    ? shown + ' match' + (shown===1?'':'es')
+    : document.querySelectorAll('.tbl tbody tr').length + ' drugs · ' + DATA.length + ' classes';
+}
+
+build();
+document.getElementById('search').addEventListener('input', filter);
+</script>
+</body>
+</html>
